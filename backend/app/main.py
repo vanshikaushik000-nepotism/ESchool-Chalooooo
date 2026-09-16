@@ -39,6 +39,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from app.routers import tasks, notifications, user
+
+app.include_router(tasks.router)
+app.include_router(notifications.router)
+app.include_router(user.router)
 
 @app.get("/")
 async def root():

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { getApiUrl } from '../config/api';
 
 const AppContext = createContext(null);
 
@@ -26,6 +27,7 @@ export const AppProvider = ({ children }) => {
   
   const [notifications, setNotifications] = useState(initialNotifications);
   const [tasks, setTasks] = useState(initialTasks);
+  const [backendConnected, setBackendConnected] = useState(false);
 
   const [user, setUser] = useState({
     name: 'Alex Rivera',
@@ -43,20 +45,111 @@ export const AppProvider = ({ children }) => {
     { sender: 'assistant', text: 'Hello Alex! I am your AI Academic Assistant. How can I help you prepare for your classes or assignments today?' }
   ]);
 
-  const markAllNotificationsRead = () => {
+  // Sync state from FastAPI backend on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Check health & tasks
+        const tasksRes = await fetch(getApiUrl('/api/tasks'));
+        if (tasksRes.ok) {
+          const tasksData = await tasksRes.json();
+          if (Array.isArray(tasksData) && tasksData.length > 0) {
+            setTasks(tasksData);
+          }
+          setBackendConnected(true);
+        }
+
+        // Fetch notifications
+        const notifRes = await fetch(getApiUrl('/api/notifications'));
+        if (notifRes.ok) {
+          const notifData = await notifRes.json();
+          if (Array.isArray(notifData) && notifData.length > 0) {
+            setNotifications(notifData);
+          }
+        }
+
+        // Fetch user profile
+        const userRes = await fetch(getApiUrl('/api/user'));
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          if (userData && userData.name) {
+            setUser(userData);
+          }
+        }
+      } catch (error) {
+        // Backend not reachable yet (uses initial mock state seamlessly)
+        console.log('Backend API sync notice: Using client state (Backend URL:', getApiUrl('/api/health'), ')');
+        setBackendConnected(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const markAllNotificationsRead = async () => {
     setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+    try {
+      await fetch(getApiUrl('/api/notifications/read-all'), { method: 'PATCH' });
+    } catch (e) {
+      // Graceful fallback
+    }
   };
 
-  const toggleNotificationRead = (id) => {
+  const toggleNotificationRead = async (id) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: !n.unread } : n));
+    try {
+      await fetch(getApiUrl(`/api/notifications/${id}/toggle`), { method: 'PATCH' });
+    } catch (e) {
+      // Graceful fallback
+    }
   };
 
-  const toggleTaskCompletion = (id) => {
+  const toggleTaskCompletion = async (id) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    try {
+      await fetch(getApiUrl(`/api/tasks/${id}/toggle`), { method: 'PATCH' });
+    } catch (e) {
+      // Graceful fallback
+    }
   };
 
-  const addTask = (newTask) => {
-    setTasks(prev => [{ ...newTask, id: Date.now(), completed: false }, ...prev]);
+  const addTask = async (newTask) => {
+    const tempId = Date.now();
+    const taskToAdd = { ...newTask, id: tempId, completed: false };
+    setTasks(prev => [taskToAdd, ...prev]);
+
+    try {
+      const res = await fetch(getApiUrl('/api/tasks'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: newTask.title,
+          subject: newTask.subject,
+          dueDate: newTask.dueDate,
+          priority: newTask.priority,
+          category: newTask.category
+        })
+      });
+      if (res.ok) {
+        const savedTask = await res.json();
+        setTasks(prev => prev.map(t => t.id === tempId ? savedTask : t));
+      }
+    } catch (e) {
+      // Graceful fallback
+    }
+  };
+
+  const updateUserProfile = async (updatedUser) => {
+    setUser(updatedUser);
+    try {
+      await fetch(getApiUrl('/api/user'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedUser)
+      });
+    } catch (e) {
+      // Graceful fallback
+    }
   };
 
   const unreadNotificationsCount = notifications.filter(n => n.unread).length;
@@ -82,9 +175,10 @@ export const AppProvider = ({ children }) => {
         toggleTaskCompletion,
         addTask,
         user,
-        setUser,
+        setUser: updateUserProfile,
         aiMessages,
         setAiMessages,
+        backendConnected
       }}
     >
       {children}
