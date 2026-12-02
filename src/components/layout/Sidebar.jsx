@@ -15,7 +15,9 @@ import {
   Settings, 
   Sparkles,
   X,
-  ShieldCheck
+  ShieldCheck,
+  LogOut,
+  CreditCard
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -27,7 +29,8 @@ export const Sidebar = () => {
     setIs3DActive,
     mobileNavOpen,
     setMobileNavOpen,
-    user
+    user,
+    logout
   } = useApp();
 
   const navItems = [
@@ -42,6 +45,12 @@ export const Sidebar = () => {
     { id: 'resume_builder', label: 'Resume Builder', icon: FileUser },
     { id: 'alerts', label: 'Alerts & News', icon: Bell, count: unreadNotificationsCount },
     { id: 'profile', label: 'Student Profile', icon: User },
+    { 
+      id: 'subscription', 
+      label: 'Plans & Pricing', 
+      icon: CreditCard, 
+      badge: user?.subscriptionPlan === 'pro' ? 'PRO' : user?.subscriptionPlan === 'school' ? 'SCHOOL' : 'PRO' 
+    },
     { id: 'settings', label: 'Account Settings', icon: Settings },
   ];
 
@@ -137,11 +146,11 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      {/* Bottom Student Profile Quick Pill */}
-      <div className="pt-3 border-t border-white/5 mt-2">
+      {/* Bottom Student Profile & Logout Quick Actions */}
+      <div className="pt-3 border-t border-white/5 mt-2 space-y-2">
         <div 
           onClick={() => handleSelectTab('profile')}
-          className="flex items-center gap-3 p-2 rounded-xl bg-[#1b1b1d] border border-white/5 hover:border-[#bdf532]/40 transition-colors cursor-pointer"
+          className="flex items-center gap-3 p-2 rounded-xl bg-[#1b1b1d] border border-white/5 hover:border-[#bdf532]/40 transition-colors cursor-pointer group"
         >
           <img
             src={user.avatar}
@@ -149,11 +158,20 @@ export const Sidebar = () => {
             className="w-9 h-9 rounded-lg object-cover ring-1 ring-[#bdf532]/40"
           />
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-white truncate font-['Hanken_Grotesk']">{user.name}</p>
+            <p className="text-xs font-bold text-white truncate font-['Hanken_Grotesk'] group-hover:text-[#bdf532] transition-colors">{user.name}</p>
             <p className="text-[10px] text-gray-400 truncate">{user.grade} • {user.rank}</p>
           </div>
-          <ShieldCheck className="w-4 h-4 text-[#bdf532]" />
+          <ShieldCheck className="w-4 h-4 text-[#bdf532] shrink-0" />
         </div>
+
+        {/* Sign Out Button */}
+        <button
+          onClick={logout}
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#201f21]/60 border border-white/5 text-gray-400 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/10 text-xs font-medium transition-all"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out / Switch</span>
+        </button>
       </div>
     </div>
   );

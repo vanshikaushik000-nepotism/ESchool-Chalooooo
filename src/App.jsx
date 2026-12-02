@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { DEFAULT_SEO, PAGE_SEO } from './config/seo';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ThreeCanvas } from './components/three/ThreeCanvas';
+import { AuthPage } from './pages/AuthPage';
 
 import { DashboardPage } from './pages/DashboardPage';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage';
@@ -16,9 +18,51 @@ import { ResumeBuilderPage } from './pages/ResumeBuilderPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
+import { SubscriptionPage } from './pages/SubscriptionPage';
+
+const updateMetaTag = (attrName, attrValue, content) => {
+  if (!content) return;
+  let tag = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attrName, attrValue);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+};
 
 const MainContent = () => {
-  const { activeTab, is3DActive } = useApp();
+  const { activeTab, is3DActive, isAuthenticated } = useApp();
+
+  useEffect(() => {
+    const seoKey = isAuthenticated ? activeTab : 'auth';
+    const pageSeo = PAGE_SEO[seoKey] || DEFAULT_SEO;
+    const mergedKeywords = Array.from(
+      new Set([...(pageSeo.keywords || []), ...DEFAULT_SEO.keywords])
+    ).join(', ');
+
+    document.title = pageSeo.title;
+    updateMetaTag('name', 'description', pageSeo.description);
+    updateMetaTag('name', 'keywords', mergedKeywords);
+    updateMetaTag('property', 'og:title', pageSeo.title);
+    updateMetaTag('property', 'og:description', pageSeo.description);
+    updateMetaTag('name', 'twitter:title', pageSeo.title);
+    updateMetaTag('name', 'twitter:description', pageSeo.description);
+  }, [activeTab, isAuthenticated]);
+
+  // If user is not logged in, show the Login / Create Account page at the beginning
+  if (!isAuthenticated) {
+    return (
+      <div className="relative min-h-screen w-screen bg-[#131315] overflow-x-hidden">
+        {is3DActive && (
+          <ThreeCanvas className="fixed inset-0 w-full h-full pointer-events-none opacity-25 z-0" />
+        )}
+        <div className="relative z-10">
+          <AuthPage />
+        </div>
+      </div>
+    );
+  }
 
   const renderActivePage = () => {
     switch (activeTab) {
@@ -33,6 +77,7 @@ const MainContent = () => {
       case 'resume_builder': return <ResumeBuilderPage />;
       case 'alerts': return <AlertsPage />;
       case 'profile': return <StudentProfilePage />;
+      case 'subscription': return <SubscriptionPage />;
       case 'settings': return <AccountSettingsPage />;
       default: return <DashboardPage />;
     }

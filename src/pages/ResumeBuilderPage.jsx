@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   FileUser, 
@@ -9,29 +9,55 @@ import {
   GraduationCap, 
   Award, 
   Code,
-  CheckCircle2
+  CheckCircle2,
+  Trash2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export const ResumeBuilderPage = () => {
-  const { user } = useApp();
+  const { user, courses } = useApp();
 
-  const [fullName, setFullName] = useState(user.name);
-  const [headline, setHeadline] = useState('High School Honors Senior • AI & Robotics Enthusiast');
-  const [bio, setBio] = useState('Passionate about calculus, algorithm design, and WebGL 3D graphics. Captain of the ESchool Robotics team.');
-  const [skills, setSkills] = useState(['Calculus III', 'Quantum Physics', 'React.js', 'Python', 'Three.js', 'Machine Learning']);
-  const [projects, setProjects] = useState([
-    { title: 'Autonomous Rover AI Navigation', tech: 'Python, ROS, OpenCV', desc: 'Designed pathfinding algorithms for a self-navigating robotics prototype.' },
-    { title: 'Quantum Matrix Simulator', tech: 'Three.js, WebGL, Math.js', desc: 'Interactive 3D particle simulation of quantum state vectors.' }
-  ]);
+  const [fullName, setFullName] = useState(user.name || '');
+  const [headline, setHeadline] = useState(
+    user.name ? `${user.grade || 'Student'} • ${user.stream || 'Academic Studies'}` : ''
+  );
+  const [bio, setBio] = useState(
+    user.name ? `Student enrolled in ${user.grade || 'current term'} studying ${user.stream || 'Academic Studies'}.` : ''
+  );
+  const [skills, setSkills] = useState(
+    courses.length > 0 ? courses.map(c => c.subject) : []
+  );
+  const [projects, setProjects] = useState([]);
 
   const [newSkill, setNewSkill] = useState('');
+  const [newProject, setNewProject] = useState({ title: '', tech: '', desc: '' });
+  const [isAddingProject, setIsAddingProject] = useState(false);
+
+  // Sync if user data updates
+  useEffect(() => {
+    if (user.name && !fullName) {
+      setFullName(user.name);
+      setHeadline(`${user.grade || 'Student'} • ${user.stream || 'Academic Studies'}`);
+      setBio(`Student enrolled in ${user.grade || 'current term'} studying ${user.stream || 'Academic Studies'}.`);
+    }
+    if (courses.length > 0 && skills.length === 0) {
+      setSkills(courses.map(c => c.subject));
+    }
+  }, [user, courses]);
 
   const handleAddSkill = () => {
-    if (newSkill.trim() && !skills.includes(newSkill)) {
+    if (newSkill.trim() && !skills.includes(newSkill.trim())) {
       setSkills([...skills, newSkill.trim()]);
       setNewSkill('');
     }
+  };
+
+  const handleAddProject = (e) => {
+    e.preventDefault();
+    if (!newProject.title.trim()) return;
+    setProjects([...projects, { ...newProject }]);
+    setNewProject({ title: '', tech: '', desc: '' });
+    setIsAddingProject(false);
   };
 
   const handleExport = () => {
@@ -77,6 +103,7 @@ export const ResumeBuilderPage = () => {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your Name"
                 className="w-full bg-[#201f21] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#bdf532]"
               />
             </div>
@@ -87,28 +114,30 @@ export const ResumeBuilderPage = () => {
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
+                placeholder="e.g. Science Student • Aspiring Engineer"
                 className="w-full bg-[#201f21] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#bdf532]"
               />
             </div>
 
             <div>
-              <label className="text-xs text-gray-400 font-['Geist'] block mb-1">Professional Bio</label>
+              <label className="text-xs text-gray-400 font-['Geist'] block mb-1">Academic Bio</label>
               <textarea
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
+                placeholder="Brief summary of your academic interests and goals..."
                 className="w-full bg-[#201f21] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#bdf532]"
               />
             </div>
 
             <div>
-              <label className="text-xs text-gray-400 font-['Geist'] block mb-1">Add Skill Tags</label>
+              <label className="text-xs text-gray-400 font-['Geist'] block mb-1">Add Academic Skills</label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
-                  placeholder="e.g. Data Analysis..."
+                  placeholder="e.g. Mathematics, Physics, Python..."
                   className="flex-1 bg-[#201f21] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#bdf532]"
                 />
                 <button
@@ -118,6 +147,52 @@ export const ResumeBuilderPage = () => {
                   Add
                 </button>
               </div>
+            </div>
+
+            {/* Projects Section */}
+            <div className="pt-2 border-t border-white/5 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-gray-400 font-['Geist'] block">Projects & Activities</label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingProject(!isAddingProject)}
+                  className="text-xs text-[#bdf532] hover:underline font-bold"
+                >
+                  {isAddingProject ? 'Cancel' : '+ Add Project'}
+                </button>
+              </div>
+
+              {isAddingProject && (
+                <div className="p-3 bg-[#201f21] rounded-xl border border-white/10 space-y-2">
+                  <input
+                    type="text"
+                    placeholder="Project Title"
+                    value={newProject.title}
+                    onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                    className="w-full bg-[#1b1b1d] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Subjects / Tools Used"
+                    value={newProject.tech}
+                    onChange={(e) => setNewProject({ ...newProject, tech: e.target.value })}
+                    className="w-full bg-[#1b1b1d] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <textarea
+                    rows={2}
+                    placeholder="Project Description"
+                    value={newProject.desc}
+                    onChange={(e) => setNewProject({ ...newProject, desc: e.target.value })}
+                    className="w-full bg-[#1b1b1d] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <button
+                    onClick={handleAddProject}
+                    className="px-3 py-1 bg-[#bdf532] text-[#131315] font-bold text-xs rounded-lg"
+                  >
+                    Save Project
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -133,35 +208,43 @@ export const ResumeBuilderPage = () => {
 
           <div className="space-y-4">
             <div>
-              <h2 className="text-xl font-extrabold text-white font-['Hanken_Grotesk']">{fullName}</h2>
-              <p className="text-xs text-[#bdf532] font-['Geist'] mt-0.5">{headline}</p>
-              <p className="text-xs text-gray-400 mt-2 leading-relaxed">{bio}</p>
+              <h2 className="text-xl font-extrabold text-white font-['Hanken_Grotesk']">{fullName || 'Student Name'}</h2>
+              <p className="text-xs text-[#bdf532] font-['Geist'] mt-0.5">{headline || 'Student Profile'}</p>
+              <p className="text-xs text-gray-400 mt-2 leading-relaxed">{bio || 'No bio entered yet.'}</p>
             </div>
 
             <div className="space-y-2">
               <h3 className="text-xs font-bold text-gray-300 font-['Geist'] uppercase tracking-wider">Key Academic Skills</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {skills.map((s, idx) => (
-                  <span key={idx} className="px-2.5 py-1 rounded bg-[#201f21] border border-white/10 text-xs text-[#cabeff]">
-                    {s}
-                  </span>
-                ))}
-              </div>
+              {skills.length === 0 ? (
+                <p className="text-xs text-gray-500 italic">No skills added yet.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {skills.map((s, idx) => (
+                    <span key={idx} className="px-2.5 py-1 rounded bg-[#201f21] border border-white/10 text-xs text-[#cabeff]">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-xs font-bold text-gray-300 font-['Geist'] uppercase tracking-wider">Featured STEM Projects</h3>
-              <div className="space-y-2">
-                {projects.map((p, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-[#1b1b1d] border border-white/5 text-xs">
-                    <div className="flex items-center justify-between font-bold text-white">
-                      <span>{p.title}</span>
-                      <span className="text-[10px] text-[#49fbeb] font-mono">{p.tech}</span>
+              <h3 className="text-xs font-bold text-gray-300 font-['Geist'] uppercase tracking-wider">Featured Projects & Practical Work</h3>
+              {projects.length === 0 ? (
+                <p className="text-xs text-gray-500 italic">No projects recorded yet. Use the editor to add your assignments and projects.</p>
+              ) : (
+                <div className="space-y-2">
+                  {projects.map((p, idx) => (
+                    <div key={idx} className="p-3 rounded-xl bg-[#1b1b1d] border border-white/5 text-xs">
+                      <div className="flex items-center justify-between font-bold text-white">
+                        <span>{p.title}</span>
+                        <span className="text-[10px] text-[#49fbeb] font-mono">{p.tech}</span>
+                      </div>
+                      <p className="text-gray-400 mt-1">{p.desc}</p>
                     </div>
-                    <p className="text-gray-400 mt-1">{p.desc}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

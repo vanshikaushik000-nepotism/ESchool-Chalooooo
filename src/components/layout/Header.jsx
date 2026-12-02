@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   Search, 
   Bell, 
   Menu, 
   Sparkles, 
-  Award
+  Award,
+  LogOut,
+  User as UserIcon,
+  Settings as SettingsIcon,
+  ChevronDown,
+  CreditCard
 } from 'lucide-react';
 
 export const Header = () => {
@@ -18,10 +23,28 @@ export const Header = () => {
     setMobileNavOpen,
     searchQuery,
     setSearchQuery,
-    user
+    user,
+    logout
   } = useApp();
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+  const notifMenuRef = useRef(null);
+
+  // Close menus on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(e.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const getTitle = () => {
     switch (activeTab) {
@@ -36,6 +59,7 @@ export const Header = () => {
       case 'resume_builder': return 'Student Portfolio & Resume Builder';
       case 'alerts': return 'Alerts & Notification Hub';
       case 'profile': return 'Student Profile Details';
+      case 'subscription': return 'Subscription & Pricing Plans';
       case 'settings': return 'Account & App Settings';
       default: return 'Student Dashboard';
     }
@@ -102,9 +126,12 @@ export const Header = () => {
           </button>
 
           {/* Notifications Dropdown Toggle */}
-          <div className="relative">
+          <div className="relative" ref={notifMenuRef}>
             <button
-              onClick={() => setNotificationsOpen(!notificationsOpen)}
+              onClick={() => {
+                setNotificationsOpen(!notificationsOpen);
+                setProfileMenuOpen(false);
+              }}
               className="relative p-2 rounded-xl bg-[#1b1b1d] border border-white/5 text-gray-300 hover:text-white hover:border-white/20 transition-colors"
             >
               <Bell className="w-5 h-5" />
@@ -159,17 +186,91 @@ export const Header = () => {
             )}
           </div>
 
-          {/* User Avatar Button */}
-          <button
-            onClick={() => setActiveTab('profile')}
-            className="flex items-center gap-2 p-1 rounded-xl bg-[#1b1b1d] border border-white/5 hover:border-[#bdf532]/40 transition-colors"
-          >
-            <img
-              src={user.avatar}
-              alt={user.name}
-              className="w-7 h-7 rounded-lg object-cover"
-            />
-          </button>
+          {/* User Profile Dropdown Button */}
+          <div className="relative" ref={profileMenuRef}>
+            <button
+              onClick={() => {
+                setProfileMenuOpen(!profileMenuOpen);
+                setNotificationsOpen(false);
+              }}
+              className="flex items-center gap-2 p-1.5 rounded-xl bg-[#1b1b1d] border border-white/5 hover:border-[#bdf532]/40 transition-colors"
+            >
+              <img
+                src={user.avatar}
+                alt={user.name}
+                className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#bdf532]/30"
+              />
+              <span className="hidden sm:inline text-xs font-bold text-white font-['Hanken_Grotesk'] max-w-[100px] truncate">
+                {user.name.split(' ')[0]}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+
+            {/* Profile Dropdown Popover */}
+            {profileMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-[#1b1b1d] border border-white/10 rounded-2xl shadow-2xl z-50 p-3 animate-slide-up space-y-2">
+                <div className="p-2.5 rounded-xl bg-[#131315] border border-white/5">
+                  <p className="text-xs font-bold text-white font-['Hanken_Grotesk'] truncate">{user.name}</p>
+                  <p className="text-[11px] text-[#bdf532] font-mono truncate">{user.id}</p>
+                  <p className="text-[10px] text-gray-400 truncate mt-0.5">{user.email}</p>
+                </div>
+
+                <div className="space-y-1">
+                  <button
+                    onClick={() => {
+                      setActiveTab('profile');
+                      setProfileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-gray-300 hover:text-white hover:bg-[#201f21] transition-colors"
+                  >
+                    <UserIcon className="w-4 h-4 text-[#bdf532]" />
+                    <span>View Student Profile</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setActiveTab('subscription');
+                      setProfileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-gray-300 hover:text-white hover:bg-[#201f21] transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <CreditCard className="w-4 h-4 text-[#49fbeb]" />
+                      <span>Plans & Subscription</span>
+                    </span>
+                    <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#bdf532]/20 text-[#bdf532]">
+                      {user?.subscriptionPlan || 'free'}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setActiveTab('settings');
+                      setProfileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-gray-300 hover:text-white hover:bg-[#201f21] transition-colors"
+                  >
+                    <SettingsIcon className="w-4 h-4 text-[#7b5cff]" />
+                    <span>Account Settings</span>
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-white/5">
+                  <button
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out / Switch User</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
         </div>
       </div>
     </header>

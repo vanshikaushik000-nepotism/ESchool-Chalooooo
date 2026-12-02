@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ESchool Backend API",
-    description="FastAPI backend connected to MongoDB Atlas",
+    description="FastAPI backend connected to MongoDB Atlas with multi-user authentication",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -39,11 +39,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from app.routers import tasks, notifications, user
+from app.routers import auth, tasks, notifications, user, academics
 
+app.include_router(auth.router)
 app.include_router(tasks.router)
 app.include_router(notifications.router)
 app.include_router(user.router)
+app.include_router(academics.router)
 
 @app.get("/")
 async def root():

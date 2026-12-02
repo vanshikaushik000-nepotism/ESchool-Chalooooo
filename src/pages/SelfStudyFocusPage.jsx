@@ -14,7 +14,7 @@ export const SelfStudyFocusPage = () => {
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [activeSound, setActiveSound] = useState(null);
-  const [sessionsCompleted, setSessionsCompleted] = useState(4);
+  const [sessionsCompleted, setSessionsCompleted] = useState(0);
 
   useEffect(() => {
     let timer = null;
@@ -75,7 +75,7 @@ export const SelfStudyFocusPage = () => {
           <Flame className="w-5 h-5 text-[#bdf532]" />
           <div>
             <span className="text-[10px] text-gray-400 font-['Geist'] uppercase block">SESSIONS TODAY</span>
-            <span className="text-sm font-extrabold text-white font-['Hanken_Grotesk']">{sessionsCompleted} Sprints Done (1.6 hrs)</span>
+            <span className="text-sm font-extrabold text-white font-['Hanken_Grotesk']">{sessionsCompleted} Sprints Done ({((sessionsCompleted * 25) / 60).toFixed(1)} hrs)</span>
           </div>
         </div>
       </div>

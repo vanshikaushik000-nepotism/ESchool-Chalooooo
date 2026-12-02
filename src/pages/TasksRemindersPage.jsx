@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 export const TasksRemindersPage = () => {
-  const { tasks, toggleTaskCompletion, addTask, setTasks } = useApp();
+  const { tasks, toggleTaskCompletion, addTask, deleteTask } = useApp();
   const [filterTab, setFilterTab] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -90,58 +90,77 @@ export const TasksRemindersPage = () => {
 
       {/* Task List */}
       <div className="space-y-3">
-        {filteredTasks.map((t) => (
-          <div
-            key={t.id}
-            className={`p-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-4 ${
-              t.completed
-                ? 'bg-[#131315]/50 border-white/5 opacity-60'
-                : 'bg-[#1b1b1d] border-white/5 hover:border-white/20'
-            }`}
-          >
-            <div className="flex items-center gap-4 flex-1 min-w-0">
-              <input
-                type="checkbox"
-                checked={t.completed}
-                onChange={() => toggleTaskCompletion(t.id)}
-                className="w-5 h-5 rounded border-gray-600 accent-[#bdf532] cursor-pointer"
-              />
-              <div className="min-w-0 flex-1">
-                <h3 className={`text-sm font-bold text-white font-['Hanken_Grotesk'] truncate ${
-                  t.completed ? 'line-through text-gray-400' : ''
-                }`}>
-                  {t.title}
-                </h3>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1 font-['Inter']">
-                  <span className="font-mono text-[#bdf532]">{t.subject}</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-gray-400" /> {t.dueDate}
-                  </span>
+        {filteredTasks.length === 0 ? (
+          <div className="p-12 text-center rounded-2xl bg-[#1b1b1d] border border-white/5 space-y-3 animate-slide-up">
+            <div className="w-12 h-12 rounded-2xl bg-[#bdf532]/10 text-[#bdf532] flex items-center justify-center mx-auto">
+              <CheckSquare className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-white font-['Hanken_Grotesk']">No Tasks Created Yet</h3>
+            <p className="text-xs text-gray-400 max-w-sm mx-auto font-['Inter']">
+              This space holds your personal homework, assignments, and study reminders. Click below to add your first task.
+            </p>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-[#bdf532] text-[#131315] font-extrabold text-xs hover:bg-[#a2d801] transition-colors inline-flex items-center gap-2 mt-2 cursor-pointer shadow-[0_0_15px_rgba(189,245,50,0.2)]"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" /> Add Your First Task
+            </button>
+          </div>
+        ) : (
+          filteredTasks.map((t) => (
+            <div
+              key={t.id}
+              className={`p-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-4 ${
+                t.completed
+                  ? 'bg-[#131315]/50 border-white/5 opacity-60'
+                  : 'bg-[#1b1b1d] border-white/5 hover:border-white/20'
+              }`}
+            >
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                <input
+                  type="checkbox"
+                  checked={t.completed}
+                  onChange={() => toggleTaskCompletion(t.id)}
+                  className="w-5 h-5 rounded border-gray-600 accent-[#bdf532] cursor-pointer"
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className={`text-sm font-bold text-white font-['Hanken_Grotesk'] truncate ${
+                    t.completed ? 'line-through text-gray-400' : ''
+                  }`}>
+                    {t.title}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1 font-['Inter']">
+                    <span className="font-mono text-[#bdf532]">{t.subject}</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-gray-400" /> {t.dueDate}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-3">
-              <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full font-['Geist'] uppercase ${
-                t.priority === 'Urgent'
-                  ? 'bg-red-500/20 text-red-300 border border-red-500/30'
-                  : t.priority === 'High'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-              }`}>
-                {t.priority}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full font-['Geist'] uppercase ${
+                  t.priority === 'Urgent'
+                    ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                    : t.priority === 'High'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                }`}>
+                  {t.priority}
+                </span>
 
-              <button
-                onClick={() => setTasks(tasks.filter(item => item.id !== t.id))}
-                className="text-gray-500 hover:text-red-400 p-1"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                <button
+                  onClick={() => deleteTask(t.id)}
+                  className="text-gray-500 hover:text-red-400 p-1"
+                  title="Delete task"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
       {/* Add Task Modal */}

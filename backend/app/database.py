@@ -15,23 +15,25 @@ async def connect_to_mongo():
     try:
         db.client = AsyncIOMotorClient(
             settings.MONGODB_URI,
-            serverSelectionTimeoutMS=5000
+            serverSelectionTimeoutMS=3000
         )
         # Test connection with a ping
         await db.client.admin.command('ping')
         db.db = db.client[settings.DATABASE_NAME]
         logger.info(f"Successfully connected to MongoDB! Database: '{settings.DATABASE_NAME}'")
     except Exception as e:
-        logger.error(f"Failed to connect to MongoDB: {e}")
+        logger.warning(f"Notice: MongoDB Atlas connection unavailable ({e}). Backend will run in resilient local mode.")
         db.client = None
         db.db = None
-        raise e
 
 async def close_mongo_connection():
     if db.client:
-        logger.info("Closing MongoDB connection...")
-        db.client.close()
-        logger.info("MongoDB connection closed.")
+        try:
+            logger.info("Closing MongoDB connection...")
+            db.client.close()
+            logger.info("MongoDB connection closed.")
+        except Exception:
+            pass
 
 def get_database():
     return db.db

@@ -62,3 +62,6 @@ Thumbs.db
 coverage/
 .nyc_output/
 .pytest_cache/
+
+# Local runtime student data store
+backend/app/local_store.json
